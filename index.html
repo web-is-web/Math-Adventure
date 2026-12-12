@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Adventure 🌟</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    overflow: hidden;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 32px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    padding: 32px 40px;
+    width: min(92vw, 440px);
+    text-align: center;
+    position: relative;
+  }
+
+  h1 { font-size: 2rem; color: #6c5ce7; margin-bottom: 6px; }
+
+  .screen { display: none; animation: pop 0.35s ease; }
+  .screen.active { display: block; }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .subtitle { color: #888; margin-bottom: 24px; font-size: 1.05rem; }
+
+  .mode-btn {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 16px;
+    font-size: 1.25rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 18px;
+    cursor: pointer;
+    color: #fff;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .mode-btn:hover { transform: translateY(-3px) scale(1.02); }
+  .mode-btn:active { transform: scale(0.97); }
+  .mode-btn.add    { background: linear-gradient(135deg, #55efc4, #00cec9); }
+  .mode-btn.sub    { background: linear-gradient(135deg, #ffeaa7, #fdcb6e); color: #5d4a00; }
+  .mode-btn.mul    { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+  .mode-btn.mix    { background: linear-gradient(135deg, #ff9ff3, #e84393); }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #555;
+  }
+
+  .stars { color: #f5a623; letter-spacing: 2px; }
+
+  .progress {
+    height: 12px;
+    background: #eee;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #55efc4, #00cec9);
+    border-radius: 8px;
+    transition: width 0.4s ease;
+  }
+
+  .question {
+    font-size: 3.2rem;
+    font-weight: bold;
+    color: #2d3436;
+    margin: 10px 0 26px;
+    min-height: 70px;
+  }
+  .question.bump { animation: bump 0.3s ease; }
+  @keyframes bump {
+    50% { transform: scale(1.12); color: #6c5ce7; }
+  }
+
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .answer-btn {
+    padding: 20px;
+    font-size: 1.7rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 18px;
+    background: #f1f2f6;
+    color: #2d3436;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .answer-btn:hover { transform: scale(1.05); background: #dfe6e9; }
+  .answer-btn:active { transform: scale(0.95); }
+  .answer-btn.correct { background: #55efc4; color: #fff; animation: wiggle 0.4s ease; }
+  .answer-btn.wrong   { background: #ff7675; color: #fff; animation: shake 0.4s ease; }
+
+  @keyframes wiggle {
+    25% { transform: scale(1.15) rotate(-4deg); }
+    75% { transform: scale(1.15) rotate(4deg); }
+  }
+  @keyframes shake {
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+
+  .feedback {
+    margin-top: 18px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    min-height: 32px;
+    color: #6c5ce7;
+    transition: opacity 0.2s;
+  }
+
+  .big-btn {
+    margin-top: 20px;
+    padding: 14px 36px;
+    font-size: 1.2rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .big-btn:hover { transform: scale(1.05); }
+
+  .final-score { font-size: 2.4rem; margin: 14px 0; }
+  .confetti {
+    position: fixed;
+    top: -20px;
+    font-size: 1.6rem;
+    pointer-events: none;
+    animation: fall 2.2s ease-in forwards;
+    z-index: 10;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="screen active" id="menu">
+    <h1>🌟 Math Adventure</h1>
+    <p class="subtitle">Pick your challenge!</p>
+    <button class="mode-btn add" onclick="startGame('add')">➕ Addition</button>
+    <button class="mode-btn sub" onclick="startGame('sub')">➖ Subtraction</button>
+    <button class="mode-btn mul" onclick="startGame('mul')">✖️ Multiplication</button>
+    <button class="mode-btn mix" onclick="startGame('mix')">🎲 Mix It Up</button>
+  </div>
+
+  <div class="screen" id="game">
+    <div class="hud">
+      <span id="qCounter">1 / 10</span>
+      <span class="stars" id="starCount">⭐ 0</span>
+    </div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="question" id="question">7 + 5 = ?</div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div class="screen" id="end">
+    <h1 id="endTitle">🎉 Great Job!</h1>
+    <div class="final-score" id="finalScore"></div>
+    <p class="subtitle" id="endMessage"></p>
+    <button class="big-btn" onclick="showMenu()">🏠 Play Again</button>
+  </div>
+
+</div>
+
+<script>
+const TOTAL_QUESTIONS = 10;
+let mode = 'add', qIndex = 0, stars = 0, currentAnswer = 0, locked = false;
+
+const PRAISE = ['Awesome! 🌟', 'Super! 🎉', 'You rock! 💪', 'Amazing! 🚀', 'Brilliant! ⭐', 'Fantastic! 🦄'];
+const GENTLE = ['Almost! Try again 💙', 'Good try! Keep going 🌈', "You've got this! 🌻"];
+const EMOJI = ['🍎', '⭐', '🦄', '🌈', '🎈', '🐶', '🍓', '🚀'];
+
+const $ = id => document.getElementById(id);
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function showMenu() {
+  showScreen('menu');
+}
+
+function startGame(m) {
+  mode = m; qIndex = 0; stars = 0;
+  $('starCount').textContent = '⭐ 0';
+  showScreen('game');
+  nextQuestion();
+}
+
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function makeProblem() {
+  let a, b, op, ans;
+  const m = mode === 'mix' ? ['add', 'sub', 'mul'][randInt(0, 2)] : mode;
+  if (m === 'add')      { a = randInt(2, 12); b = randInt(2, 12); op = '+'; ans = a + b; }
+  else if (m === 'sub') { a = randInt(5, 20); b = randInt(1, a - 1); op = '−'; ans = a - b; }
+  else                  { a = randInt(2, 5);  b = randInt(2, 5);  op = '×'; ans = a * b; }
+  return { text: `${a} ${op} ${b} = ?`, ans };
+}
+
+function nextQuestion() {
+  locked = false;
+  $('feedback').textContent = '';
+  const { text, ans } = makeProblem();
+  currentAnswer = ans;
+
+  const q = $('question');
+  q.textContent = text;
+  q.classList.remove('bump');
+  void q.offsetWidth;
+  q.classList.add('bump');
+
+  $('qCounter').textContent = `${qIndex + 1} / ${TOTAL_QUESTIONS}`;
+  $('progressBar').style.width = (qIndex / TOTAL_QUESTIONS * 100) + '%';
+
+  const options = new Set([ans]);
+  while (options.size < 4) {
+    const delta = randInt(1, 5) * (Math.random() < 0.5 ? -1 : 1);
+    const candidate = ans + delta;
+    if (candidate >= 0) options.add(candidate);
+  }
+  const shuffled = [...options].sort(() => Math.random() - 0.5);
+
+  const box = $('answers');
+  box.innerHTML = '';
+  shuffled.forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = v;
+    btn.onclick = () => answer(btn, v);
+    box.appendChild(btn);
+  });
+}
+
+function answer(btn, value) {
+  if (locked) return;
+  locked = true;
+  if (value === currentAnswer) {
+    btn.classList.add('correct');
+    stars++;
+    $('starCount').textContent = '⭐ ' + stars;
+    $('feedback').textContent = PRAISE[randInt(0, PRAISE.length - 1)];
+    $('progressBar').style.width = ((qIndex + 1) / TOTAL_QUESTIONS * 100) + '%';
+    spawnConfetti();
+    setTimeout(() => {
+      qIndex++;
+      if (qIndex >= TOTAL_QUESTIONS) endGame();
+      else nextQuestion();
+    }, 900);
+  } else {
+    btn.classList.add('wrong');
+    $('feedback').textContent = GENTLE[randInt(0, GENTLE.length - 1)];
+    setTimeout(() => { btn.classList.remove('wrong'); locked = false; }, 600);
+  }
+}
+
+function endGame() {
+  const pct = stars / TOTAL_QUESTIONS;
+  $('finalScore').textContent = `⭐ ${stars} / ${TOTAL_QUESTIONS}`;
+  $('endTitle').textContent = pct === 1 ? '🏆 Perfect Score!' : pct >= 0.7 ? '🎉 Great Job!' : '💪 Keep Practicing!';
+  $('endMessage').textContent =
+    pct === 1 ? 'You are a math superstar!' :
+    pct >= 0.7 ? 'Amazing work! You\'re getting so good!' :
+    'Every try makes you better. Play again!';
+  showScreen('end');
+  if (pct >= 0.7) spawnConfetti(24);
+}
+
+function spawnConfetti(count = 10) {
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = EMOJI[randInt(0, EMOJI.length - 1)];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+  }
+}
+</script>
+</body>
+</html>
