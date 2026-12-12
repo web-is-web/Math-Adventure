@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Adventure v2.1 🌟</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: "Comic Sans MS", "Chalkboard SE", "Segoe UI", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    overflow: hidden;
+    padding: 12px;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 32px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    padding: 28px 32px;
+    width: min(94vw, 480px);
+    max-height: 94vh;
+    overflow-y: auto;
+    text-align: center;
+    position: relative;
+  }
+
+  h1 { font-size: 1.9rem; color: #6c5ce7; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; color: #2d3436; margin: 16px 0 8px; text-align: left; }
+
+  .screen { display: none; animation: pop 0.35s ease; }
+  .screen.active { display: block; }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .subtitle { color: #888; margin-bottom: 14px; font-size: 1rem; }
+  .note { color: #aaa; font-size: 0.85rem; margin-top: 6px; }
+
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .chip {
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 2px solid #dfe6e9;
+    background: #f1f2f6;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: bold;
+    color: #2d3436;
+  }
+  .chip.active { background: #6c5ce7; border-color: #6c5ce7; color: #fff; }
+  .chip.soon { opacity: 0.55; cursor: not-allowed; }
+
+  .btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .pick-btn {
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 2px solid #dfe6e9;
+    background: #fff;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: bold;
+    color: #2d3436;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .pick-btn:hover { transform: scale(1.05); }
+  .pick-btn.active { background: #55efc4; border-color: #00cec9; color: #fff; }
+  .pick-btn.diff-hard.active { background: #ff7675; border-color: #d63031; }
+  .pick-btn.diff-extra.active { background: #e84393; border-color: #e84393; }
+
+  .toggle-btn {
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 2px solid #dfe6e9;
+    background: #fff;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #2d3436;
+  }
+  .toggle-btn.on { background: #ffeaa7; border-color: #fdcb6e; color: #5d4a00; }
+
+  .big-btn {
+    margin-top: 22px;
+    padding: 14px 36px;
+    font-size: 1.2rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #a29bfe, #6c5ce7);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .big-btn:hover { transform: scale(1.05); }
+  .big-btn.secondary { background: linear-gradient(135deg, #55efc4, #00cec9); margin-left: 8px; }
+  .big-btn.plain { background: #f1f2f6; color: #2d3436; }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 1rem;
+    font-weight: bold;
+    color: #555;
+    flex-wrap: wrap;
+  }
+  .stars { color: #f5a623; letter-spacing: 2px; }
+  .timer { color: #d63031; }
+  .mistakes { color: #e17055; }
+
+  .progress { height: 12px; background: #eee; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #55efc4, #00cec9); border-radius: 8px; transition: width 0.4s ease; }
+
+  .question { font-size: 2.4rem; font-weight: bold; color: #2d3436; margin: 8px 0 24px; min-height: 60px; word-break: break-word; }
+  .question.bump { animation: bump 0.3s ease; }
+  @keyframes bump { 50% { transform: scale(1.1); color: #6c5ce7; } }
+
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .answer-btn {
+    padding: 20px;
+    font-size: 1.7rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 18px;
+    background: #f1f2f6;
+    color: #2d3436;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .answer-btn:hover:not(:disabled) { transform: scale(1.05); background: #dfe6e9; }
+  .answer-btn:active:not(:disabled) { transform: scale(0.95); }
+  .answer-btn.correct { background: #55efc4; color: #fff; animation: wiggle 0.4s ease; }
+  .answer-btn.wrong { background: #ff7675; color: #fff; animation: shake 0.4s ease; }
+  .answer-btn:disabled { cursor: default; opacity: 0.85; }
+
+  @keyframes wiggle { 25% { transform: scale(1.15) rotate(-4deg); } 75% { transform: scale(1.15) rotate(4deg); } }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+  .input-row { display: flex; gap: 12px; justify-content: center; align-items: center; }
+  .num-input {
+    width: 150px;
+    padding: 14px;
+    font-size: 1.8rem;
+    font-family: inherit;
+    font-weight: bold;
+    text-align: center;
+    border: 3px solid #dfe6e9;
+    border-radius: 16px;
+    color: #2d3436;
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .num-input:focus { border-color: #6c5ce7; }
+  .num-input.shake { animation: shake 0.4s ease; border-color: #ff7675; }
+  .num-input.correct { border-color: #00b894; background: #d9f9ec; }
+  .check-btn {
+    padding: 14px 24px;
+    font-size: 1.2rem;
+    font-family: inherit;
+    font-weight: bold;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #55efc4, #00cec9);
+    color: #fff;
+    cursor: pointer;
+  }
+  .check-btn:hover { transform: scale(1.05); }
+
+  .feedback { margin-top: 16px; font-size: 1.25rem; font-weight: bold; min-height: 30px; color: #6c5ce7; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+  .stat { background: #f8f9fa; border-radius: 16px; padding: 14px; }
+  .stat .val { font-size: 1.6rem; font-weight: bold; color: #2d3436; }
+  .stat .lbl { font-size: 0.9rem; color: #888; }
+
+  .final-score { font-size: 2.2rem; margin: 10px 0; color: #f5a623; }
+
+  .review-list { text-align: left; max-height: 46vh; overflow-y: auto; margin-top: 10px; }
+  .review-item {
+    background: #f8f9fa;
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .review-item .q { font-weight: bold; color: #2d3436; }
+  .review-item .a { color: #00b894; font-weight: bold; white-space: nowrap; }
+  .badge { font-size: 1.1rem; white-space: nowrap; }
+
+  .confetti { position: fixed; top: -20px; font-size: 1.6rem; pointer-events: none; animation: fall 2.2s ease-in forwards; z-index: 10; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="screen active" id="setup">
+    <h1>🌟 Math Adventure v2.1</h1>
+    <p class="subtitle">Set up your challenge!</p>
+
+    <h2>📚 Lesson</h2>
+    <div class="chips">
+      <span class="chip active">🧮 Math</span>
+      <span class="chip soon" title="More lessons are coming soon…">🔤 English</span>
+      <span class="chip soon" title="More lessons are coming soon…">🔬 Science</span>
+      <span class="chip soon" title="More lessons are coming soon…">🌍 Geography</span>
+    </div>
+    <p class="note">More lessons are coming soon…</p>
+
+    <h2>🎂 Age</h2>
+    <div class="btn-row" id="ageRow"></div>
+
+    <div id="opBlock">
+      <h2>➕ Operations (pick one or more)</h2>
+      <div class="btn-row" id="opRow">
+        <button class="pick-btn op-chip active" data-op="add">➕ Addition</button>
+        <button class="pick-btn op-chip" data-op="sub">➖ Subtraction</button>
+        <button class="pick-btn op-chip" data-op="mul">✖️ Multiplication</button>
+        <button class="pick-btn op-chip" data-op="div">➗ Division</button>
+        <button class="pick-btn op-chip" data-op="decimal">🔢 Decimal</button>
+        <button class="pick-btn op-chip" data-op="paren">( ) Brackets</button>
+      </div>
+    </div>
+    <div id="countBlock" style="display:none">
+      <h2>🔢 Count up to</h2>
+      <div class="btn-row" id="countRow">
+        <button class="pick-btn" data-count="5">5</button>
+        <button class="pick-btn active" data-count="10">10</button>
+        <button class="pick-btn" data-count="20">20</button>
+      </div>
+      <p class="note">Counting and simple tasks with small numbers</p>
+    </div>
+
+    <h2>🎯 Difficulty</h2>
+    <div class="btn-row" id="diffRow">
+      <button class="pick-btn active" data-diff="easy">🌱 Easy</button>
+      <button class="pick-btn" data-diff="normal">🙂 Normal</button>
+      <button class="pick-btn diff-hard" data-diff="hard">🔥 Hard</button>
+      <button class="pick-btn diff-extra" data-diff="extra">💀 Extra hard</button>
+    </div>
+
+    <h2>⏱ Timer</h2>
+    <button class="toggle-btn" id="timerToggle">⏱ OFF</button>
+
+    <button class="big-btn" onclick="startGame()">▶ Start!</button>
+  </div>
+
+  <div class="screen" id="game">
+    <div class="hud">
+      <span id="qCounter">1 / 10</span>
+      <span class="timer" id="timerHud" style="display:none">⏱ 5:00</span>
+      <span class="stars" id="starCount">⭐ 0</span>
+      <span class="mistakes" id="mistakeCount">✘ 0</span>
+    </div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+    <div class="input-row" id="inputRow" style="display:none">
+      <input class="num-input" id="numInput" inputmode="decimal" autocomplete="off" placeholder="?">
+      <button class="check-btn" id="checkBtn">✔ Check</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div class="screen" id="end">
+    <h1 id="endTitle">🎉 Great Job!</h1>
+    <div class="final-score" id="finalScore"></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="val" id="statFirst">⭐ 0</div><div class="lbl">First-try correct</div></div>
+      <div class="stat"><div class="val" id="statCorrect">✔ 0</div><div class="lbl">Correct answers</div></div>
+      <div class="stat"><div class="val" id="statMistakes">✘ 0</div><div class="lbl">Mistakes</div></div>
+      <div class="stat"><div class="val" id="statTime">⏱ –</div><div class="lbl">Time left</div></div>
+    </div>
+    <p class="subtitle" id="endMessage"></p>
+    <button class="big-btn secondary" onclick="showReview()">📖 See correct answers</button>
+    <button class="big-btn" onclick="startGame()">🔁 Play Again</button>
+    <br>
+    <button class="big-btn plain" onclick="showSetup()">⚙️ New Setup</button>
+  </div>
+
+  <div class="screen" id="review">
+    <h1>📖 Correct Answers</h1>
+    <div class="review-list" id="reviewList"></div>
+    <button class="big-btn" onclick="showScreen('end')">⬅ Back</button>
+  </div>
+
+</div>
+
+<script>
+const TOTAL_QUESTIONS = 10;
+const MAX_MISSES = 3;
+const TIME_PER_QUESTION = 30;
+
+const PRAISE = ['Awesome! 🌟', 'Super! 🎉', 'You rock! 💪', 'Amazing! 🚀', 'Brilliant! ⭐', 'Fantastic! 🦄'];
+const GENTLE = ['Almost! Try again 💙', 'Good try! Keep going 🌈', "You've got this! 🍀"];
+const EMOJI = ['🍎', '⭐', '🦄', '🌈', '🐸', '🐶', '🍓', '🚀'];
+
+const $ = id => document.getElementById(id);
+
+let settings = { age: 7, ops: ['add'], difficulty: 'easy', timer: false, maxCount: 10 };
+let qIndex, stars, correctCount, mistakeCount, attempts, current, results, locked;
+let timerId = null, timeLeft = 0, gameActive = false;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+function showSetup() { stopTimer(); showScreen('setup'); }
+
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function fmt(n) { return String(Math.round(n * 100) / 100).replace('.', ','); }
+function parseNum(s) {
+  const v = parseFloat(String(s).trim().replace(',', '.'));
+  return isNaN(v) ? null : v;
+}
+
+/* ---------- setup screen ---------- */
+
+const ageRow = $('ageRow');
+for (let a = 4; a <= 10; a++) {
+  const b = document.createElement('button');
+  b.className = 'pick-btn' + (a === settings.age ? ' active' : '');
+  b.textContent = a;
+  b.onclick = () => {
+    settings.age = a;
+    document.querySelectorAll('#ageRow .pick-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $('opBlock').style.display = a === 4 ? 'none' : '';
+    $('countBlock').style.display = a === 4 ? '' : 'none';
+  };
+  ageRow.appendChild(b);
+}
+
+document.querySelectorAll('#opRow .op-chip').forEach(b => {
+  b.onclick = () => {
+    const op = b.dataset.op;
+    if (settings.ops.includes(op)) {
+      if (settings.ops.length === 1) return;
+      settings.ops = settings.ops.filter(o => o !== op);
+      b.classList.remove('active');
+    } else {
+      settings.ops.push(op);
+      b.classList.add('active');
+    }
+  };
+});
+
+document.querySelectorAll('#countRow .pick-btn').forEach(b => {
+  b.onclick = () => {
+    settings.maxCount = parseInt(b.dataset.count, 10);
+    document.querySelectorAll('#countRow .pick-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  };
+});
+
+document.querySelectorAll('#diffRow .pick-btn').forEach(b => {
+  b.onclick = () => {
+    settings.difficulty = b.dataset.diff;
+    document.querySelectorAll('#diffRow .pick-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  };
+});
+
+$('timerToggle').onclick = () => {
+  settings.timer = !settings.timer;
+  $('timerToggle').textContent = settings.timer ? '⏱ ON' : '⏱ OFF';
+  $('timerToggle').classList.toggle('on', settings.timer);
+};
+
+/* ---------- problem generation ---------- */
+
+const OPS = { add: '+', sub: '−', mul: '×', div: '÷' };
+
+const RANGES = {
+  young: {
+    easy:   { add: [1, 10],  sub: [5, 15],   mul: [2, 5],   div: [2, 5]  },
+    normal: { add: [10, 25], sub: [15, 35],  mul: [3, 9],   div: [2, 7]  },
+    hard:   { add: [20, 60], sub: [30, 80],  mul: [4, 12],  div: [3, 9]  },
+    extra:  { add: [50, 120],sub: [60, 150], mul: [6, 15],  div: [4, 12] }
+  },
+  older: {
+    easy:   { add: [2, 15],  sub: [8, 25],   mul: [2, 7],   div: [2, 7]  },
+    normal: { add: [15, 40], sub: [25, 60],  mul: [3, 10],  div: [3, 9]  },
+    hard:   { add: [30, 90], sub: [40, 120], mul: [5, 12],  div: [4, 12] },
+    extra:  { add: [50, 200],sub: [80, 250], mul: [6, 15],  div: [5, 12] }
+  }
+};
+
+function group() { return settings.age <= 8 ? 'young' : 'older'; }
+
+function operandsFor(op) {
+  const r = RANGES[group()][settings.difficulty][op] || RANGES[group()][settings.difficulty].add;
+  let a, b, ans;
+  if (op === 'add')      { a = randInt(r[0], r[1]); b = randInt(r[0], r[1]); ans = a + b; }
+  else if (op === 'sub') { a = randInt(r[0], r[1]); b = randInt(1, a - 1); ans = a - b; }
+  else if (op === 'mul') { a = randInt(r[0], r[1]); b = randInt(r[0], r[1]); ans = a * b; }
+  else                   { b = randInt(r[0], r[1]); ans = randInt(2, 9); a = b * ans; }
+  return { a, b, ans };
+}
+
+function standardProblem(op) {
+  const { a, b, ans } = operandsFor(op);
+  const sym = OPS[op];
+  const d = settings.difficulty;
+  if (d === 'easy') return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'options' };
+  if (d === 'normal') {
+    const hide = ['ans', 'a', 'b'][randInt(0, 2)];
+    if (hide === 'ans') return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'options' };
+    if (hide === 'b')   return { text: `${a} ${sym} ___ = ${ans}`, ans: b, mode: 'options' };
+    return { text: `___ ${sym} ${b} = ${ans}`, ans: a, mode: 'options' };
+  }
+  return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'input' };
+}
+
+function decimalProblem() {
+  const d = settings.difficulty;
+  const a = randInt(10, 90) / 10, b = randInt(10, 90) / 10;
+  const op = Math.random() < 0.5 ? '+' : '−';
+  let x, y, ans;
+  if (op === '+') { x = a; y = b; ans = Math.round((a + b) * 10) / 10; }
+  else { x = Math.max(a, b); y = Math.min(a, b); ans = Math.round((x - y) * 10) / 10; }
+  if (d === 'easy') return { text: `${fmt(x)} ${op} ${fmt(y)} = ?`, ans, mode: 'options' };
+  if (d === 'normal') {
+    if (Math.random() < 0.5) return { text: `${fmt(x)} ${op} ___ = ${fmt(ans)}`, ans: y, mode: 'options' };
+    return { text: `___ ${op} ${fmt(y)} = ${fmt(ans)}`, ans: x, mode: 'options' };
+  }
+  return { text: `${fmt(x)} ${op} ${fmt(y)} = ?`, ans, mode: 'input' };
+}
+
+function parenProblem() {
+  const d = settings.difficulty;
+  const op1 = ['+', '−', '×'][randInt(0, 2)];
+  const a = randInt(2, 9), b = randInt(2, 9);
+  const inner = op1 === '+' ? a + b : op1 === '−' ? Math.abs(a - b) : a * b;
+  if (d === 'easy') return { text: `(${a} ${op1} ${b}) = ?`, ans: inner, mode: 'options' };
+  if (d === 'normal') {
+    if (Math.random() < 0.5) return { text: `(${a} ${op1} ___) = ${inner}`, ans: b, mode: 'options' };
+    return { text: `(___ ${op1} ${b}) = ${inner}`, ans: a, mode: 'options' };
+  }
+  const op2 = ['+', '−', '×'][randInt(0, 2)];
+  const c = randInt(2, 9);
+  const ans = op2 === '+' ? inner + c : op2 === '−' ? Math.max(inner - c, 0) : inner * c;
+  return { text: `(${a} ${op1} ${b}) ${op2} ${c} = ?`, ans, mode: 'input' };
+}
+
+function countProblem() {
+  const max = settings.maxCount;
+  const d = settings.difficulty;
+  if (d === 'easy' || Math.random() < 0.4) {
+    const n = randInt(1, max);
+    return { text: `Count: ${'⭐'.repeat(n)} = ?`, ans: n, mode: 'options' };
+  }
+  if (d === 'normal') {
+    const a = randInt(1, max), b = randInt(1, max);
+    if (Math.random() < 0.5) return { text: `${a} + ___ = ${a + b}`, ans: b, mode: 'options' };
+    return { text: `___ + ${b} = ${a + b}`, ans: a, mode: 'options' };
+  }
+  if (Math.random() < 0.5) {
+    const x = randInt(1, max), y = randInt(1, x);
+    return { text: `${x} − ${y} = ?`, ans: x - y, mode: 'options' };
+  }
+  const x = randInt(1, Math.floor(max / 2)), y = randInt(1, max - x);
+  return { text: `${x} + ${y} = ?`, ans: x + y, mode: 'options' };
+}
+
+function makeProblem() {
+  if (settings.age === 4) return countProblem();
+  const op = settings.ops[randInt(0, settings.ops.length - 1)];
+  if (op === 'decimal') return decimalProblem();
+  if (op === 'paren') return parenProblem();
+  return standardProblem(op);
+}
+
+/* ---------- game flow ---------- */
+
+function startGame() {
+  gameActive = true;
+  qIndex = 0; stars = 0; correctCount = 0; mistakeCount = 0; results = [];
+  $('starCount').textContent = '⭐ 0';
+  $('mistakeCount').textContent = '✘ 0';
+  showScreen('game');
+  if (settings.timer) startTimer(); else { $('timerHud').style.display = 'none'; }
+  nextQuestion();
+}
+
+function startTimer() {
+  stopTimer();
+  timeLeft = TOTAL_QUESTIONS * TIME_PER_QUESTION;
+  $('timerHud').style.display = '';
+  updateTimerHud();
+  timerId = setInterval(() => {
+    timeLeft--;
+    updateTimerHud();
+    if (timeLeft <= 0) { stopTimer(); endGame('time'); }
+  }, 1000);
+}
+
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+function updateTimerHud() {
+  const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+  $('timerHud').textContent = `⏱ ${m}:${String(s).padStart(2, '0')}`;
+}
+
+function nextQuestion() {
+  locked = false; attempts = 0;
+  $('feedback').textContent = '';
+  $('numInput').classList.remove('correct');
+  current = makeProblem();
+
+  const q = $('question');
+  q.textContent = current.text;
+  q.classList.remove('bump');
+  void q.offsetWidth;
+  q.classList.add('bump');
+
+  $('qCounter').textContent = `${qIndex + 1} / ${TOTAL_QUESTIONS}`;
+  $('progressBar').style.width = (qIndex / TOTAL_QUESTIONS * 100) + '%';
+
+  const ansBox = $('answers'), inputRow = $('inputRow');
+  ansBox.innerHTML = '';
+  if (current.mode === 'options') {
+    inputRow.style.display = 'none';
+    ansBox.style.display = '';
+    const options = new Set([current.ans]);
+    while (options.size < 4) {
+      const step = current.ans % 1 !== 0 ? 0.1 : 1;
+      const delta = randInt(1, 5) * step * (Math.random() < 0.5 ? -1 : 1);
+      const cand = Math.round((current.ans + delta) * 100) / 100;
+      if (cand >= 0 && !options.has(cand)) options.add(cand);
+    }
+    [...options].sort(() => Math.random() - 0.5).forEach(v => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = fmt(v);
+      btn.onclick = () => answerOption(btn, v);
+      ansBox.appendChild(btn);
+    });
+  } else {
+    ansBox.style.display = 'none';
+    inputRow.style.display = '';
+    const inp = $('numInput');
+    inp.value = '';
+    inp.focus();
+  }
+}
+
+function answerOption(btn, value) {
+  if (locked) return;
+  if (Math.abs(value - current.ans) < 0.005) {
+    btn.classList.add('correct');
+    onCorrect();
+  } else {
+    onWrong(btn);
+  }
+}
+
+function answerInput() {
+  if (locked) return;
+  const v = parseNum($('numInput').value);
+  if (v === null) { $('feedback').textContent = 'Type a number 🙂'; return; }
+  if (Math.abs(v - current.ans) < 0.005) {
+    $('numInput').classList.add('correct');
+    onCorrect();
+  } else {
+    onWrong(null);
+  }
+}
+
+function onCorrect() {
+  locked = true;
+  if (attempts === 0) stars++;
+  correctCount++;
+  $('starCount').textContent = '⭐ ' + stars;
+  $('feedback').textContent = PRAISE[randInt(0, PRAISE.length - 1)];
+  $('progressBar').style.width = ((qIndex + 1) / TOTAL_QUESTIONS * 100) + '%';
+  results.push({ text: current.text, ans: fmt(current.ans), status: attempts === 0 ? '⭐ First try!' : '✔ Correct' });
+  spawnConfetti();
+  setTimeout(advance, 900);
+}
+
+function onWrong(btn) {
+  attempts++;
+  mistakeCount++;
+  $('mistakeCount').textContent = '✘ ' + mistakeCount;
+  if (attempts >= MAX_MISSES) {
+    locked = true;
+    results.push({ text: current.text, ans: fmt(current.ans), status: '✘ Missed' });
+    $('feedback').textContent = `The answer was ${fmt(current.ans)} 😊`;
+    if (btn) btn.classList.add('wrong');
+    document.querySelectorAll('.answer-btn').forEach(b => b.disabled = true);
+    $('checkBtn').disabled = true;
+    setTimeout(advance, 1600);
+  } else {
+    $('feedback').textContent = GENTLE[randInt(0, GENTLE.length - 1)];
+    if (btn) {
+      btn.classList.add('wrong');
+      btn.disabled = true;
+    } else {
+      const inp = $('numInput');
+      inp.classList.add('shake');
+      setTimeout(() => inp.classList.remove('shake'), 450);
+    }
+  }
+}
+
+function advance() {
+  if (!gameActive) return;
+  $('checkBtn').disabled = false;
+  qIndex++;
+  if (qIndex >= TOTAL_QUESTIONS) endGame('done');
+  else nextQuestion();
+}
+
+function endGame(reason) {
+  gameActive = false;
+  stopTimer();
+  const pct = stars / TOTAL_QUESTIONS;
+  $('finalScore').textContent = `⭐ ${stars} / ${TOTAL_QUESTIONS}`;
+  $('endTitle').textContent =
+    reason === 'time' ? "⏱ Time's Up!" :
+    pct === 1 ? '🏆 Perfect Score!' : pct >= 0.7 ? '🎉 Great Job!' : '💪 Keep Practicing!';
+  $('endMessage').textContent =
+    reason === 'time' ? 'The timer ran out — try again!' :
+    pct === 1 ? 'You are a math superstar!' :
+    pct >= 0.7 ? "Amazing work! You're getting so good!" :
+    'Every try makes you better. Play again!';
+  $('statFirst').textContent = '⭐ ' + stars;
+  $('statCorrect').textContent = '✔ ' + correctCount;
+  $('statMistakes').textContent = '✘ ' + mistakeCount;
+  $('statTime').textContent = settings.timer ? `⏱ ${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}` : '⏱ off';
+  showScreen('end');
+  if (pct >= 0.7) spawnConfetti(24);
+}
+
+function showReview() {
+  const list = $('reviewList');
+  list.innerHTML = '';
+  results.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `<span><span class="q">${i + 1}. ${r.text}</span><br><span class="a">Answer: ${r.ans}</span></span><span class="badge">${r.status}</span>`;
+    list.appendChild(div);
+  });
+  showScreen('review');
+}
+
+function spawnConfetti(count = 10) {
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = EMOJI[randInt(0, EMOJI.length - 1)];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+  }
+}
+
+$('checkBtn').onclick = answerInput;
+$('numInput').addEventListener('keydown', e => { if (e.key === 'Enter') answerInput(); });
+</script>
+</body>
+</html>
