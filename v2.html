@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Math Adventure v2 🌟</title>
+<title>Math Adventure v2.1 🌟</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -76,19 +76,6 @@
   .pick-btn.diff-hard.active { background: #ff7675; border-color: #d63031; }
   .pick-btn.diff-extra.active { background: #e84393; border-color: #e84393; }
 
-  .op-row { display: flex; gap: 10px; justify-content: center; }
-  .op-btn {
-    width: 56px; height: 56px;
-    font-size: 1.6rem;
-    border-radius: 16px;
-    border: 2px solid #dfe6e9;
-    background: #fff;
-    cursor: pointer;
-    transition: transform 0.12s ease, background 0.15s ease;
-  }
-  .op-btn:hover { transform: scale(1.08); }
-  .op-btn.active { background: #a29bfe; border-color: #6c5ce7; color: #fff; }
-
   .toggle-btn {
     padding: 10px 20px;
     border-radius: 999px;
@@ -137,7 +124,7 @@
   .progress { height: 12px; background: #eee; border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
   .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #55efc4, #00cec9); border-radius: 8px; transition: width 0.4s ease; }
 
-  .question { font-size: 2.6rem; font-weight: bold; color: #2d3436; margin: 8px 0 24px; min-height: 60px; }
+  .question { font-size: 2.4rem; font-weight: bold; color: #2d3436; margin: 8px 0 24px; min-height: 60px; word-break: break-word; }
   .question.bump { animation: bump 0.3s ease; }
   @keyframes bump { 50% { transform: scale(1.1); color: #6c5ce7; } }
 
@@ -175,9 +162,11 @@
     border-radius: 16px;
     color: #2d3436;
     outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
   }
   .num-input:focus { border-color: #6c5ce7; }
   .num-input.shake { animation: shake 0.4s ease; border-color: #ff7675; }
+  .num-input.correct { border-color: #00b894; background: #d9f9ec; }
   .check-btn {
     padding: 14px 24px;
     font-size: 1.2rem;
@@ -225,7 +214,7 @@
 <div class="card">
 
   <div class="screen active" id="setup">
-    <h1>🌟 Math Adventure v2</h1>
+    <h1>🌟 Math Adventure v2.1</h1>
     <p class="subtitle">Set up your challenge!</p>
 
     <h2>📚 Lesson</h2>
@@ -241,15 +230,25 @@
     <div class="btn-row" id="ageRow"></div>
 
     <div id="opBlock">
-      <h2>➕ Operation</h2>
-      <div class="op-row" id="opRow">
-        <button class="op-btn active" data-op="add" title="Addition">➕</button>
-        <button class="op-btn" data-op="sub" title="Subtraction">➖</button>
-        <button class="op-btn" data-op="mul" title="Multiplication">✖️</button>
-        <button class="op-btn" data-op="div" title="Division">➗</button>
+      <h2>➕ Operations (pick one or more)</h2>
+      <div class="btn-row" id="opRow">
+        <button class="pick-btn op-chip active" data-op="add">➕ Addition</button>
+        <button class="pick-btn op-chip" data-op="sub">➖ Subtraction</button>
+        <button class="pick-btn op-chip" data-op="mul">✖️ Multiplication</button>
+        <button class="pick-btn op-chip" data-op="div">➗ Division</button>
+        <button class="pick-btn op-chip" data-op="decimal">🔢 Decimal</button>
+        <button class="pick-btn op-chip" data-op="paren">( ) Brackets</button>
       </div>
     </div>
-    <p class="note" id="olderNote" style="display:none">Mixed operations, brackets ( ) and decimals</p>
+    <div id="countBlock" style="display:none">
+      <h2>🔢 Count up to</h2>
+      <div class="btn-row" id="countRow">
+        <button class="pick-btn" data-count="5">5</button>
+        <button class="pick-btn active" data-count="10">10</button>
+        <button class="pick-btn" data-count="20">20</button>
+      </div>
+      <p class="note">Counting and simple tasks with small numbers</p>
+    </div>
 
     <h2>🎯 Difficulty</h2>
     <div class="btn-row" id="diffRow">
@@ -260,7 +259,7 @@
     </div>
 
     <h2>⏱ Timer</h2>
-    <button class="toggle-btn on" id="timerToggle">⏱ ON</button>
+    <button class="toggle-btn" id="timerToggle">⏱ OFF</button>
 
     <button class="big-btn" onclick="startGame()">▶ Start!</button>
   </div>
@@ -317,7 +316,7 @@ const EMOJI = ['🍎', '⭐', '🦄', '🌈', '🐸', '🐶', '🍓', '🚀'];
 
 const $ = id => document.getElementById(id);
 
-let settings = { age: 7, op: 'add', difficulty: 'easy', timer: true };
+let settings = { age: 7, ops: ['add'], difficulty: 'easy', timer: false, maxCount: 10 };
 let qIndex, stars, correctCount, mistakeCount, attempts, current, results, locked;
 let timerId = null, timeLeft = 0, gameActive = false;
 
@@ -338,7 +337,7 @@ function parseNum(s) {
 /* ---------- setup screen ---------- */
 
 const ageRow = $('ageRow');
-for (let a = 5; a <= 10; a++) {
+for (let a = 4; a <= 10; a++) {
   const b = document.createElement('button');
   b.className = 'pick-btn' + (a === settings.age ? ' active' : '');
   b.textContent = a;
@@ -346,16 +345,30 @@ for (let a = 5; a <= 10; a++) {
     settings.age = a;
     document.querySelectorAll('#ageRow .pick-btn').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
-    $('opBlock').style.display = a <= 8 ? '' : 'none';
-    $('olderNote').style.display = a <= 8 ? 'none' : '';
+    $('opBlock').style.display = a === 4 ? 'none' : '';
+    $('countBlock').style.display = a === 4 ? '' : 'none';
   };
   ageRow.appendChild(b);
 }
 
-document.querySelectorAll('#opRow .op-btn').forEach(b => {
+document.querySelectorAll('#opRow .op-chip').forEach(b => {
   b.onclick = () => {
-    settings.op = b.dataset.op;
-    document.querySelectorAll('#opRow .op-btn').forEach(x => x.classList.remove('active'));
+    const op = b.dataset.op;
+    if (settings.ops.includes(op)) {
+      if (settings.ops.length === 1) return;
+      settings.ops = settings.ops.filter(o => o !== op);
+      b.classList.remove('active');
+    } else {
+      settings.ops.push(op);
+      b.classList.add('active');
+    }
+  };
+});
+
+document.querySelectorAll('#countRow .pick-btn').forEach(b => {
+  b.onclick = () => {
+    settings.maxCount = parseInt(b.dataset.count, 10);
+    document.querySelectorAll('#countRow .pick-btn').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
   };
 });
@@ -378,98 +391,104 @@ $('timerToggle').onclick = () => {
 
 const OPS = { add: '+', sub: '−', mul: '×', div: '÷' };
 
-const YOUNG_RANGES = {
-  easy:   { add: [1, 10],  sub: [5, 15],   mul: [2, 5],   div: [2, 5]  },
-  normal: { add: [10, 25], sub: [15, 35],  mul: [3, 9],   div: [2, 7]  },
-  hard:   { add: [20, 60], sub: [30, 80],  mul: [4, 12],  div: [3, 9]  },
-  extra:  { add: [50, 120],sub: [60, 150], mul: [6, 15],  div: [4, 12] }
+const RANGES = {
+  young: {
+    easy:   { add: [1, 10],  sub: [5, 15],   mul: [2, 5],   div: [2, 5]  },
+    normal: { add: [10, 25], sub: [15, 35],  mul: [3, 9],   div: [2, 7]  },
+    hard:   { add: [20, 60], sub: [30, 80],  mul: [4, 12],  div: [3, 9]  },
+    extra:  { add: [50, 120],sub: [60, 150], mul: [6, 15],  div: [4, 12] }
+  },
+  older: {
+    easy:   { add: [2, 15],  sub: [8, 25],   mul: [2, 7],   div: [2, 7]  },
+    normal: { add: [15, 40], sub: [25, 60],  mul: [3, 10],  div: [3, 9]  },
+    hard:   { add: [30, 90], sub: [40, 120], mul: [5, 12],  div: [4, 12] },
+    extra:  { add: [50, 200],sub: [80, 250], mul: [6, 15],  div: [5, 12] }
+  }
 };
 
-function youngOperands(op, diff) {
-  const r = YOUNG_RANGES[diff][op];
+function group() { return settings.age <= 8 ? 'young' : 'older'; }
+
+function operandsFor(op) {
+  const r = RANGES[group()][settings.difficulty][op] || RANGES[group()][settings.difficulty].add;
   let a, b, ans;
-  if (op === 'add') { a = randInt(r[0], r[1]); b = randInt(r[0], r[1]); ans = a + b; }
+  if (op === 'add')      { a = randInt(r[0], r[1]); b = randInt(r[0], r[1]); ans = a + b; }
   else if (op === 'sub') { a = randInt(r[0], r[1]); b = randInt(1, a - 1); ans = a - b; }
   else if (op === 'mul') { a = randInt(r[0], r[1]); b = randInt(r[0], r[1]); ans = a * b; }
-  else { b = randInt(r[0], r[1]); ans = randInt(2, 9); a = b * ans; }
+  else                   { b = randInt(r[0], r[1]); ans = randInt(2, 9); a = b * ans; }
   return { a, b, ans };
 }
 
-function olderOperands(diff) {
-  const op = ['add', 'sub', 'mul', 'div'][randInt(0, 3)];
-  if (diff === 'easy') {
-    if (op === 'add') { const a = randInt(2, 12), b = randInt(2, 12); return { a, b, ans: a + b, op }; }
-    if (op === 'sub') { const a = randInt(6, 20), b = randInt(1, a - 1); return { a, b, ans: a - b, op }; }
-    if (op === 'mul') { const a = randInt(2, 6), b = randInt(2, 6); return { a, b, ans: a * b, op }; }
-    const b = randInt(2, 6), q = randInt(2, 6); return { a: b * q, b, ans: q, op };
-  }
-  const a = randInt(10, 40), b = randInt(2, 12);
-  if (op === 'add') return { a, b, ans: a + b, op };
-  if (op === 'sub') return { a, b: randInt(1, a - 1), ans: 0, op, fix: 'sub' };
-  if (op === 'mul') return { a, b: randInt(2, 9), ans: 0, op, fix: 'mul' };
-  const bb = randInt(2, 9), q = randInt(2, 9); return { a: bb * q, b: bb, ans: q, op };
-}
-
-function makeYoungProblem() {
-  const diff = settings.difficulty;
-  const { a, b, ans } = youngOperands(settings.op, diff);
-  const sym = OPS[settings.op];
-  if (diff === 'easy') return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'options' };
-  if (diff === 'normal') {
+function standardProblem(op) {
+  const { a, b, ans } = operandsFor(op);
+  const sym = OPS[op];
+  const d = settings.difficulty;
+  if (d === 'easy') return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'options' };
+  if (d === 'normal') {
     const hide = ['ans', 'a', 'b'][randInt(0, 2)];
     if (hide === 'ans') return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'options' };
-    if (hide === 'b') return { text: `${a} ${sym} ___ = ${ans}`, ans: b, mode: 'options' };
+    if (hide === 'b')   return { text: `${a} ${sym} ___ = ${ans}`, ans: b, mode: 'options' };
     return { text: `___ ${sym} ${b} = ${ans}`, ans: a, mode: 'options' };
   }
   return { text: `${a} ${sym} ${b} = ?`, ans, mode: 'input' };
 }
 
-function makeOlderProblem() {
-  const diff = settings.difficulty;
-  if (diff === 'easy') {
-    const { a, b, ans, op } = olderOperands('easy');
-    return { text: `${a} ${OPS[op]} ${b} = ?`, ans, mode: 'options' };
-  }
-  if (diff === 'normal') {
-    let p = olderOperands('normal');
-    if (p.fix === 'sub') { p.ans = p.a - p.b; }
-    if (p.fix === 'mul') { p.ans = p.a * p.b; }
-    const sym = OPS[p.op];
-    const hide = ['ans', 'a', 'b'][randInt(0, 2)];
-    if (hide === 'ans') return { text: `${p.a} ${sym} ${p.b} = ?`, ans: p.ans, mode: 'options' };
-    if (hide === 'b') return { text: `${p.a} ${sym} ___ = ${p.ans}`, ans: p.b, mode: 'options' };
-    return { text: `___ ${sym} ${p.b} = ${p.ans}`, ans: p.a, mode: 'options' };
-  }
-  if (diff === 'hard') {
-    const patterns = [
-      () => { const a = randInt(2, 10), b = randInt(2, 9), c = randInt(2, 9); return { text: `${a} + ${b} × ${c} = ?`, ans: a + b * c }; },
-      () => { const a = randInt(2, 9), b = randInt(2, 9), c = randInt(1, 10); return { text: `${a} × ${b} + ${c} = ?`, ans: a * b + c }; },
-      () => { const a = randInt(8, 20), b = randInt(1, a - 1), c = randInt(1, 10); return { text: `${a} − ${b} + ${c} = ?`, ans: a - b + c }; },
-      () => { const a = randInt(3, 15), b = randInt(3, 15), c = randInt(1, b - 1); return { text: `${a} + ${b} − ${c} = ?`, ans: a + b - c }; }
-    ];
-    return { ...patterns[randInt(0, patterns.length - 1)](), mode: 'input' };
-  }
-  // extra hard: brackets and decimals
-  if (Math.random() < 0.5) {
-    const op1 = ['+', '−', '×'][randInt(0, 2)];
-    const op2 = ['+', '−', '×'][randInt(0, 2)];
-    const a = randInt(2, 9), b = randInt(2, 9), c = randInt(2, 9);
-    const inner = op1 === '+' ? a + b : op1 === '−' ? Math.max(a - b, 0) : a * b;
-    const ans = op2 === '+' ? inner + c : op2 === '−' ? Math.max(inner - c, 0) : inner * c;
-    return { text: `(${a} ${op1} ${b}) ${op2} ${c} = ?`, ans, mode: 'input' };
-  }
+function decimalProblem() {
+  const d = settings.difficulty;
   const a = randInt(10, 90) / 10, b = randInt(10, 90) / 10;
-  const op = ['+', '−', '×'][randInt(0, 2)];
-  let ans;
-  if (op === '+') ans = Math.round((a + b) * 10) / 10;
-  else if (op === '−') ans = Math.round((Math.max(a, b) - Math.min(a, b)) * 10) / 10;
-  else { const x = Math.max(a, b); ans = Math.round(x * Math.min(a, b) * 10) / 10; }
-  const x = op === '−' ? Math.max(a, b) : a, y = op === '−' ? Math.min(a, b) : b;
+  const op = Math.random() < 0.5 ? '+' : '−';
+  let x, y, ans;
+  if (op === '+') { x = a; y = b; ans = Math.round((a + b) * 10) / 10; }
+  else { x = Math.max(a, b); y = Math.min(a, b); ans = Math.round((x - y) * 10) / 10; }
+  if (d === 'easy') return { text: `${fmt(x)} ${op} ${fmt(y)} = ?`, ans, mode: 'options' };
+  if (d === 'normal') {
+    if (Math.random() < 0.5) return { text: `${fmt(x)} ${op} ___ = ${fmt(ans)}`, ans: y, mode: 'options' };
+    return { text: `___ ${op} ${fmt(y)} = ${fmt(ans)}`, ans: x, mode: 'options' };
+  }
   return { text: `${fmt(x)} ${op} ${fmt(y)} = ?`, ans, mode: 'input' };
 }
 
+function parenProblem() {
+  const d = settings.difficulty;
+  const op1 = ['+', '−', '×'][randInt(0, 2)];
+  const a = randInt(2, 9), b = randInt(2, 9);
+  const inner = op1 === '+' ? a + b : op1 === '−' ? Math.abs(a - b) : a * b;
+  if (d === 'easy') return { text: `(${a} ${op1} ${b}) = ?`, ans: inner, mode: 'options' };
+  if (d === 'normal') {
+    if (Math.random() < 0.5) return { text: `(${a} ${op1} ___) = ${inner}`, ans: b, mode: 'options' };
+    return { text: `(___ ${op1} ${b}) = ${inner}`, ans: a, mode: 'options' };
+  }
+  const op2 = ['+', '−', '×'][randInt(0, 2)];
+  const c = randInt(2, 9);
+  const ans = op2 === '+' ? inner + c : op2 === '−' ? Math.max(inner - c, 0) : inner * c;
+  return { text: `(${a} ${op1} ${b}) ${op2} ${c} = ?`, ans, mode: 'input' };
+}
+
+function countProblem() {
+  const max = settings.maxCount;
+  const d = settings.difficulty;
+  if (d === 'easy' || Math.random() < 0.4) {
+    const n = randInt(1, max);
+    return { text: `Count: ${'⭐'.repeat(n)} = ?`, ans: n, mode: 'options' };
+  }
+  if (d === 'normal') {
+    const a = randInt(1, max), b = randInt(1, max);
+    if (Math.random() < 0.5) return { text: `${a} + ___ = ${a + b}`, ans: b, mode: 'options' };
+    return { text: `___ + ${b} = ${a + b}`, ans: a, mode: 'options' };
+  }
+  if (Math.random() < 0.5) {
+    const x = randInt(1, max), y = randInt(1, x);
+    return { text: `${x} − ${y} = ?`, ans: x - y, mode: 'options' };
+  }
+  const x = randInt(1, Math.floor(max / 2)), y = randInt(1, max - x);
+  return { text: `${x} + ${y} = ?`, ans: x + y, mode: 'options' };
+}
+
 function makeProblem() {
-  return settings.age <= 8 ? makeYoungProblem() : makeOlderProblem();
+  if (settings.age === 4) return countProblem();
+  const op = settings.ops[randInt(0, settings.ops.length - 1)];
+  if (op === 'decimal') return decimalProblem();
+  if (op === 'paren') return parenProblem();
+  return standardProblem(op);
 }
 
 /* ---------- game flow ---------- */
@@ -506,6 +525,7 @@ function updateTimerHud() {
 function nextQuestion() {
   locked = false; attempts = 0;
   $('feedback').textContent = '';
+  $('numInput').classList.remove('correct');
   current = makeProblem();
 
   const q = $('question');
@@ -548,8 +568,8 @@ function nextQuestion() {
 function answerOption(btn, value) {
   if (locked) return;
   if (Math.abs(value - current.ans) < 0.005) {
-    onCorrect();
     btn.classList.add('correct');
+    onCorrect();
   } else {
     onWrong(btn);
   }
@@ -559,8 +579,12 @@ function answerInput() {
   if (locked) return;
   const v = parseNum($('numInput').value);
   if (v === null) { $('feedback').textContent = 'Type a number 🙂'; return; }
-  if (Math.abs(v - current.ans) < 0.005) onCorrect();
-  else onWrong(null);
+  if (Math.abs(v - current.ans) < 0.005) {
+    $('numInput').classList.add('correct');
+    onCorrect();
+  } else {
+    onWrong(null);
+  }
 }
 
 function onCorrect() {
